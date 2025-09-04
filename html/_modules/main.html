@@ -1,0 +1,869 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt-br" data-content_root="../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>main &mdash; infraspeakV1  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5ffef437"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            infraspeakV1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">infraspeakV1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">main</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for main</h1><div class="highlight"><pre>
+<span></span><span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Este módulo contém uma classe InfraspeakAPI para:</span>
+<span class="sd">- Buscar &quot;trabalhos&quot; (works) ativos</span>
+<span class="sd">- Atualizar um trabalho específico via PATCH</span>
+<span class="sd">- Filtrar trabalhos por critério (ex.: por nome conter &quot;A CADA 1H&quot;)</span>
+<span class="sd">- Persistir logs de falhas</span>
+
+<span class="sd">TODAS as funções estão comentadas em português para facilitar manutenção</span>
+<span class="sd">e customização (incluindo como trocar o campo de filtro, por exemplo,</span>
+<span class="sd">para &quot;funcionária&quot;).</span>
+
+<span class="sd">Dependências:</span>
+<span class="sd">    - requests</span>
+<span class="sd">    - json</span>
+<span class="sd">    - time</span>
+<span class="sd">    - typing (List, Dict, Any, Tuple, Optional)</span>
+<span class="sd">    - datetime (datetime)</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Optional</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+
+
+<div class="viewcode-block" id="InfraspeakAPI">
+<a class="viewcode-back" href="../index.html#main.InfraspeakAPI">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">InfraspeakAPI</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">base_url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">bearer_token</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">default_local_id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">default_calendar_id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Construtor da API.</span>
+
+<span class="sd">        Parâmetros:</span>
+<span class="sd">        - base_url: base da API (ex.: https://api.infraspeak.com/v3)</span>
+<span class="sd">        - bearer_token: token Bearer para autenticação (⚠️ não versionar em repositório)</span>
+<span class="sd">        - default_local_id: fallback para local_id quando não for possível inferir (lista de strings)</span>
+<span class="sd">        - default_calendar_id: fallback para calendar_id quando for exigido e não for possível inferir</span>
+
+<span class="sd">        A classe também cria dois índices em memória:</span>
+<span class="sd">        - calendar_by_entity: mapeia entity_id -&gt; calendar_id</span>
+<span class="sd">        - calendar_by_client: mapeia client_id -&gt; calendar_id</span>
+<span class="sd">        Esses índices são populados a partir de works pré-existentes para facilitar inferência.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">base_url</span> <span class="o">=</span> <span class="n">base_url</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">&quot;/&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">default_local_id</span> <span class="o">=</span> <span class="n">default_local_id</span>        <span class="c1"># ex.: &quot;321169&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">default_calendar_id</span> <span class="o">=</span> <span class="n">default_calendar_id</span>  <span class="c1"># ex.: &quot;12345&quot;</span>
+
+        <span class="c1"># Índices para inferir calendar_id automaticamente a partir de listas prévias</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_entity</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_client</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+        <span class="c1"># Cabeçalhos padrão usados nas requisições. Alguns valores imitam o cliente web.</span>
+        <span class="c1"># Se a API validar &quot;X-IS-Client&quot; e &quot;X-IS-Version&quot;, mantenha-os atualizados se necessário.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">headers</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;Authorization&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;Bearer </span><span class="si">{</span><span class="n">bearer_token</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Content-Type&quot;</span><span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Accept&quot;</span><span class="p">:</span> <span class="s2">&quot;application/json, text/plain, */*&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Accept-Language&quot;</span><span class="p">:</span> <span class="s2">&quot;pt-BR&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Origin&quot;</span><span class="p">:</span> <span class="s2">&quot;https://new.infraspeak.com&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Referer&quot;</span><span class="p">:</span> <span class="s2">&quot;https://new.infraspeak.com/&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;User-Agent&quot;</span><span class="p">:</span> <span class="p">(</span>
+                <span class="s2">&quot;Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) &quot;</span>
+                <span class="s2">&quot;AppleWebKit/537.36 (KHTML, like Gecko) &quot;</span>
+                <span class="s2">&quot;Chrome/139.0.0.0 Mobile Safari/537.36 Edg/139.0.0.0&quot;</span>
+            <span class="p">),</span>
+            <span class="s2">&quot;X-IS-Client&quot;</span><span class="p">:</span> <span class="s2">&quot;WEB_CORE_CLIENT&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;X-IS-Version&quot;</span><span class="p">:</span> <span class="s2">&quot;v0.218.1684&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;X-Timezone&quot;</span><span class="p">:</span> <span class="s2">&quot;America/Recife&quot;</span><span class="p">,</span>
+        <span class="p">}</span>
+
+    <span class="c1"># -------------------------</span>
+    <span class="c1"># Utils (funções utilitárias)</span>
+    <span class="c1"># -------------------------</span>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_debug_keys</span><span class="p">(</span><span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Imprime chaves ou tipo do objeto para debug estruturado do payload da API.</span>
+
+<span class="sd">        Ex.:</span>
+<span class="sd">            _debug_keys(&quot;GET root&quot;, data)  -&gt; mostra as chaves que existem no dicionário raiz.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2"> keys: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2"> type: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="c1"># Evita quebrar o fluxo caso o log falhe</span>
+            <span class="k">pass</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_first</span><span class="p">(</span><span class="o">*</span><span class="n">vals</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Retorna o primeiro valor não-nulo/não-vazio de uma lista de candidatos.</span>
+<span class="sd">        Útil para &quot;pegar o primeiro que estiver preenchido&quot;.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">vals</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">v</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_field_anyshape</span><span class="p">(</span><span class="n">work</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Lê um campo &#39;key&#39; tentando lidar com formatos comuns que a API pode retornar:</span>
+<span class="sd">        - raiz simples: work[key]</span>
+<span class="sd">        - JSON:API: work[&quot;data&quot;][&quot;attributes&quot;][key] ou work[&quot;data&quot;][key]</span>
+<span class="sd">        - root + attributes: work[&quot;attributes&quot;][key]</span>
+
+<span class="sd">        Observação:</span>
+<span class="sd">        - Para o caso especial de key == &quot;_type&quot;, quando o formato é JSON:API,</span>
+<span class="sd">          devolve `data[&quot;type&quot;]` (tipo do recurso).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># 1) formato raiz simples</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">work</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+        <span class="c1"># 2) formato JSON:API</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">&quot;_type&quot;</span><span class="p">:</span>
+                <span class="c1"># Em JSON:API, a &quot;type&quot; no nível de &quot;data&quot; é o tipo do recurso (ex.: &quot;works&quot;)</span>
+                <span class="k">return</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;type&quot;</span><span class="p">)</span>
+            <span class="n">attrs</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{}</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">attrs</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+        <span class="c1"># 3) formato root + attributes</span>
+        <span class="n">attrs</span> <span class="o">=</span> <span class="n">work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">attrs</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">attrs</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+        <span class="c1"># 4) fallback (se nada acima funcionou)</span>
+        <span class="k">return</span> <span class="n">work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_fmt_dt</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Converte um valor de data/horário em string &#39;YYYY-MM-DDTHH:MM:SS&#39; (ou None se inválido).</span>
+<span class="sd">        Aceita string com &#39;T&#39; (ISO-like), com espaço (converte para &#39;T&#39;), ou datetime.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">s</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="k">if</span> <span class="s2">&quot;T&quot;</span> <span class="ow">in</span> <span class="n">s</span><span class="p">:</span>
+                <span class="c1"># Se houver fração de segundos, remove</span>
+                <span class="k">if</span> <span class="s2">&quot;.&quot;</span> <span class="ow">in</span> <span class="n">s</span><span class="p">:</span>
+                    <span class="n">s</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;.&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="k">return</span> <span class="n">s</span>
+            <span class="k">if</span> <span class="s2">&quot; &quot;</span> <span class="ow">in</span> <span class="n">s</span><span class="p">:</span>
+                <span class="n">s</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">)</span>
+            <span class="c1"># Garante 19 caracteres (YYYY-MM-DDTHH:MM:SS)</span>
+            <span class="k">return</span> <span class="n">s</span><span class="p">[:</span><span class="mi">19</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">19</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">datetime</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">T%H:%M:%S&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_sanitize_recurrence</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rec</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Normaliza datas do objeto &#39;recurrence&#39; (quando for dict).</span>
+<span class="sd">        Remove chaves com datas inválidas e formata corretamente DTSTART/UNTIL.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rec</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">rec</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">rec</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;DTSTART&quot;</span><span class="p">,</span> <span class="s2">&quot;UNTIL&quot;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
+                <span class="n">newv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fmt_dt</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+                <span class="k">if</span> <span class="n">newv</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">out</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># remove se inválido</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">out</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">newv</span>    <span class="c1"># normaliza</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_body_flat</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">current_work</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Constrói um corpo &#39;flat&#39; (plano) semelhante ao que o front envia no PATCH:</span>
+<span class="sd">          - &#39;type&#39; (PLAN/CYCLIC/ADHOC/...)</span>
+<span class="sd">          - &#39;_type&#39; = &#39;works&#39; (tipo do recurso)</span>
+<span class="sd">          - demais atributos vindos do GET</span>
+
+<span class="sd">        Retorna:</span>
+<span class="sd">          (body_flat, origem_detectada)</span>
+<span class="sd">          onde &#39;origem_detectada&#39; é uma string para log (jsonapi:data | root:attributes | flat)</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">origin</span> <span class="o">=</span> <span class="s2">&quot;unknown&quot;</span>
+
+        <span class="c1"># 1) Formato JSON:API (objeto com raiz &quot;data&quot;)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current_work</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current_work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">origin</span> <span class="o">=</span> <span class="s2">&quot;jsonapi:data&quot;</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="n">current_work</span><span class="p">[</span><span class="s2">&quot;data&quot;</span><span class="p">]</span>
+            <span class="n">attrs</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{}</span>
+            <span class="n">body</span> <span class="o">=</span> <span class="p">{}</span>
+
+            <span class="c1"># Copia os atributos</span>
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">attrs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">body</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+
+            <span class="n">body</span><span class="p">[</span><span class="s2">&quot;_type&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;works&quot;</span>  <span class="c1"># tipo do recurso no plural</span>
+
+            <span class="c1"># &#39;type&#39; do plano fica em attributes (ex.: CYCLIC/PLAN/ADHOC)</span>
+            <span class="k">if</span> <span class="s2">&quot;type&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">body</span> <span class="ow">and</span> <span class="s2">&quot;type&quot;</span> <span class="ow">in</span> <span class="n">attrs</span><span class="p">:</span>
+                <span class="n">body</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">attrs</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]</span>
+
+            <span class="c1"># Mantém o id se houver</span>
+            <span class="k">if</span> <span class="s2">&quot;id&quot;</span> <span class="ow">in</span> <span class="n">node</span><span class="p">:</span>
+                <span class="n">body</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span>
+
+            <span class="k">return</span> <span class="n">body</span><span class="p">,</span> <span class="n">origin</span>
+
+        <span class="c1"># 2) Formato root + attributes (sem &#39;data&#39;)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current_work</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current_work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">origin</span> <span class="o">=</span> <span class="s2">&quot;root:attributes&quot;</span>
+            <span class="n">attrs</span> <span class="o">=</span> <span class="n">current_work</span><span class="p">[</span><span class="s2">&quot;attributes&quot;</span><span class="p">]</span> <span class="ow">or</span> <span class="p">{}</span>
+            <span class="n">body</span> <span class="o">=</span> <span class="p">{}</span>
+
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">attrs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">body</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+
+            <span class="n">body</span><span class="p">[</span><span class="s2">&quot;_type&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;works&quot;</span>
+
+            <span class="c1"># Se current_work[&quot;type&quot;] existir e não for &#39;works&#39;, pode ser o type do plano</span>
+            <span class="k">if</span> <span class="s2">&quot;type&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">body</span> <span class="ow">and</span> <span class="s2">&quot;type&quot;</span> <span class="ow">in</span> <span class="n">current_work</span> <span class="ow">and</span> <span class="n">current_work</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">&quot;works&quot;</span><span class="p">:</span>
+                <span class="n">body</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">current_work</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]</span>
+
+            <span class="k">if</span> <span class="s2">&quot;id&quot;</span> <span class="ow">in</span> <span class="n">current_work</span><span class="p">:</span>
+                <span class="n">body</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">current_work</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span>
+
+            <span class="k">return</span> <span class="n">body</span><span class="p">,</span> <span class="n">origin</span>
+
+        <span class="c1"># 3) Fallback: já vem flat</span>
+        <span class="n">origin</span> <span class="o">=</span> <span class="s2">&quot;flat&quot;</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">current_work</span><span class="p">)</span>
+        <span class="n">body</span><span class="p">[</span><span class="s2">&quot;_type&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;works&quot;</span>
+        <span class="k">return</span> <span class="n">body</span><span class="p">,</span> <span class="n">origin</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ensure_required</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">current_raw</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Garante campos obrigatórios para o PATCH, inferindo quando possível.</span>
+<span class="sd">        Exigências tratadas:</span>
+<span class="sd">            - _type = &#39;works&#39; (sempre)</span>
+<span class="sd">            - type do PLANO (PLAN/CYCLIC/ADHOC/...)</span>
+<span class="sd">            - local_id (lista com 1+ itens): tenta inferir de entity_id</span>
+<span class="sd">            - calendar_id: exigido para PLAN e CYCLIC (tenta inferir por entity_id/client_id/defalt)</span>
+<span class="sd">            - recurrence (se type == CYCLIC): normaliza datas e exige DTSTART</span>
+
+<span class="sd">        Retorna:</span>
+<span class="sd">            (ok, missing_list)</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[]</span>
+
+        <span class="c1"># _type sempre &#39;works&#39;</span>
+        <span class="n">body</span><span class="p">[</span><span class="s2">&quot;_type&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;works&quot;</span>
+
+        <span class="c1"># type do plano (não confundir com o tipo do recurso)</span>
+        <span class="n">plan_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_first</span><span class="p">(</span>
+            <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;type&quot;</span><span class="p">),</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">current_raw</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">plan_type</span> <span class="o">==</span> <span class="s2">&quot;works&quot;</span><span class="p">:</span>  <span class="c1"># corrige caso venha o tipo do recurso no lugar</span>
+            <span class="n">plan_type</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">plan_type</span><span class="p">:</span>
+            <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;type (PLAN/CYCLIC/ADHOC)&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">body</span><span class="p">[</span><span class="s2">&quot;type&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">plan_type</span>
+
+        <span class="c1"># local_id: exige lista com pelo menos 1 item</span>
+        <span class="n">loc</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;local_id&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">loc</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">loc</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">loc</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="n">entity_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">current_raw</span><span class="p">,</span> <span class="s2">&quot;entity_id&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">entity_id</span><span class="p">:</span>
+                <span class="n">body</span><span class="p">[</span><span class="s2">&quot;local_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">entity_id</span><span class="p">)]</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   🧭 local_id inferido de entity_id: </span><span class="si">{</span><span class="n">body</span><span class="p">[</span><span class="s1">&#39;local_id&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_local_id</span><span class="p">:</span>
+                <span class="n">body</span><span class="p">[</span><span class="s2">&quot;local_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">default_local_id</span><span class="p">)]</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   🧭 local_id definido pelo padrão: </span><span class="si">{</span><span class="n">body</span><span class="p">[</span><span class="s1">&#39;local_id&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;local_id (ex.: [&#39;321169&#39;])&quot;</span><span class="p">)</span>
+
+        <span class="c1"># calendar_id: passa a ser exigido para PLAN e CYCLIC</span>
+        <span class="n">cal</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;calendar_id&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">cal</span> <span class="ow">and</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;type&quot;</span><span class="p">)</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;CYCLIC&quot;</span><span class="p">,</span> <span class="s2">&quot;PLAN&quot;</span><span class="p">}:</span>
+            <span class="n">entity_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">current_raw</span><span class="p">,</span> <span class="s2">&quot;entity_id&quot;</span><span class="p">)</span>
+            <span class="n">client_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">current_raw</span><span class="p">,</span> <span class="s2">&quot;client_id&quot;</span><span class="p">)</span>
+
+            <span class="n">chosen</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="c1"># 1) tenta por entity_id via índice montado</span>
+            <span class="k">if</span> <span class="n">entity_id</span> <span class="ow">and</span> <span class="nb">str</span><span class="p">(</span><span class="n">entity_id</span><span class="p">)</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_entity</span><span class="p">:</span>
+                <span class="n">chosen</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_entity</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">entity_id</span><span class="p">)]</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   🗓️ calendar_id inferido por entity_id=</span><span class="si">{</span><span class="n">entity_id</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">chosen</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="c1"># 2) tenta por client_id via índice montado</span>
+            <span class="k">elif</span> <span class="n">client_id</span> <span class="ow">and</span> <span class="nb">str</span><span class="p">(</span><span class="n">client_id</span><span class="p">)</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_client</span><span class="p">:</span>
+                <span class="n">chosen</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_client</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">client_id</span><span class="p">)]</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   🗓️ calendar_id inferido por client_id=</span><span class="si">{</span><span class="n">client_id</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">chosen</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="c1"># 3) usa padrão se houver</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_calendar_id</span><span class="p">:</span>
+                <span class="n">chosen</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">default_calendar_id</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   🗓️ calendar_id definido pelo padrão: </span><span class="si">{</span><span class="n">chosen</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">chosen</span><span class="p">:</span>
+                <span class="n">body</span><span class="p">[</span><span class="s2">&quot;calendar_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">chosen</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;calendar_id&quot;</span><span class="p">)</span>
+
+        <span class="c1"># recurrence: normaliza e exige DTSTART se type == CYCLIC</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;recurrence&quot;</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">body</span><span class="p">[</span><span class="s2">&quot;recurrence&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sanitize_recurrence</span><span class="p">(</span><span class="n">body</span><span class="p">[</span><span class="s2">&quot;recurrence&quot;</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;type&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;CYCLIC&quot;</span><span class="p">:</span>
+                <span class="n">dtstart</span> <span class="o">=</span> <span class="n">body</span><span class="p">[</span><span class="s2">&quot;recurrence&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;DTSTART&quot;</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">dtstart</span><span class="p">:</span>
+                    <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;recurrence.DTSTART (YYYY-MM-DDTHH:MM:SS)&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;type&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;CYCLIC&quot;</span><span class="p">:</span>
+                <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;recurrence&quot;</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">),</span> <span class="n">missing</span>
+
+    <span class="c1"># -------------------------</span>
+    <span class="c1"># Indexação de calendários</span>
+    <span class="c1"># -------------------------</span>
+<div class="viewcode-block" id="InfraspeakAPI.index_calendars_from_works">
+<a class="viewcode-back" href="../index.html#main.InfraspeakAPI.index_calendars_from_works">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_calendars_from_works</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">works</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Constrói índices auxiliares (em memória) para calendar_id:</span>
+<span class="sd">            - calendar_by_entity[entity_id] = calendar_id</span>
+<span class="sd">            - calendar_by_client[client_id] = calendar_id</span>
+
+<span class="sd">        A ideia é usar esses índices ao montar o PATCH caso calendar_id</span>
+<span class="sd">        seja obrigatório e não venha no payload do GET.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">count_e</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">count_c</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">works</span><span class="p">:</span>
+            <span class="n">cal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="s2">&quot;calendar_id&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">cal</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">ent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="s2">&quot;entity_id&quot;</span><span class="p">)</span>
+            <span class="n">cli</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="s2">&quot;client_id&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">ent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">k</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">ent</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_entity</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_entity</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">cal</span><span class="p">)</span>
+                    <span class="n">count_e</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">cli</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">k</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">cli</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_client</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">calendar_by_client</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">cal</span><span class="p">)</span>
+                    <span class="n">count_c</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;📚 Indexados calendar_id por entity_id: </span><span class="si">{</span><span class="n">count_e</span><span class="si">}</span><span class="s2"> | por client_id: </span><span class="si">{</span><span class="n">count_c</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+    <span class="c1"># -------------------------</span>
+    <span class="c1"># Chamadas de API</span>
+    <span class="c1"># -------------------------</span>
+<div class="viewcode-block" id="InfraspeakAPI.get_active_works">
+<a class="viewcode-back" href="../index.html#main.InfraspeakAPI.get_active_works">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_active_works</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Busca trabalhos &quot;ativos&quot; na API.</span>
+
+<span class="sd">        - Tenta ser resiliente a diferentes formatos de resposta:</span>
+<span class="sd">            * dict com chave &quot;data&quot;, &quot;works&quot; ou &quot;items&quot;</span>
+<span class="sd">            * lista simples</span>
+<span class="sd">            * fallback para dict simples</span>
+
+<span class="sd">        Retorna:</span>
+<span class="sd">            lista de works (cada work pode estar em diferentes &quot;shapes&quot;)</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/works/active?limit=</span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">r</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="c1"># Prioriza chaves esperadas com listas</span>
+                <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">,</span> <span class="s2">&quot;works&quot;</span><span class="p">,</span> <span class="s2">&quot;items&quot;</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">data</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="nb">list</span><span class="p">):</span>
+                        <span class="n">works</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✅ Total de trabalhos encontrados: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">works</span><span class="p">)</span><span class="si">}</span><span class="s2"> (via &#39;</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">&#39;)&quot;</span><span class="p">)</span>
+                        <span class="k">return</span> <span class="n">works</span>
+                <span class="c1"># Se for dict único, embrulha em lista</span>
+                <span class="n">works</span> <span class="o">=</span> <span class="p">[</span><span class="n">data</span><span class="p">]</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✅ Total de trabalhos encontrados: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">works</span><span class="p">)</span><span class="si">}</span><span class="s2"> (dict fallback)&quot;</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">works</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✅ Total de trabalhos encontrados: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">}</span><span class="s2"> (lista)&quot;</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">data</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;⚠️ Resposta inesperada para works/active; retornando lista vazia.&quot;</span><span class="p">)</span>
+                <span class="k">return</span> <span class="p">[]</span>
+        <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">RequestException</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;❌ Erro ao buscar trabalhos ativos: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">[]</span></div>
+
+
+<div class="viewcode-block" id="InfraspeakAPI.update_work">
+<a class="viewcode-back" href="../index.html#main.InfraspeakAPI.update_work">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_work</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">work_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">partial_updates</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Aplica PATCH em um work específico.</span>
+
+<span class="sd">        Fluxo:</span>
+<span class="sd">        1) GET do work atual para entender o formato (JSON:API, root+attributes, etc.)</span>
+<span class="sd">        2) Constrói &#39;body flat&#39; com _extract_body_flat()</span>
+<span class="sd">        3) Injeta alterações desejadas (partial_updates)</span>
+<span class="sd">        4) Garante campos obrigatórios com _ensure_required()</span>
+<span class="sd">        5) PATCH</span>
+<span class="sd">        6) (Opcional) GET novamente para verificar campos críticos</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/works/</span><span class="si">{</span><span class="n">work_id</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># --- GET atual</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   🔍 Buscando estrutura atual do trabalho...&quot;</span><span class="p">)</span>
+            <span class="n">g</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">g</span><span class="o">.</span><span class="n">status_code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;GET </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2"> falhou com status </span><span class="si">{</span><span class="n">g</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">current</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+
+            <span class="c1"># Debug do &quot;shape&quot; de resposta</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_debug_keys</span><span class="p">(</span><span class="s2">&quot;   🔍 GET root&quot;</span><span class="p">,</span> <span class="n">current</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">&quot;data&quot;</span> <span class="ow">in</span> <span class="n">current</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_debug_keys</span><span class="p">(</span><span class="s2">&quot;   🔍 GET data&quot;</span><span class="p">,</span> <span class="n">current</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">))</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">&quot;attributes&quot;</span> <span class="ow">in</span> <span class="n">current</span><span class="p">[</span><span class="s2">&quot;data&quot;</span><span class="p">]:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_debug_keys</span><span class="p">(</span><span class="s2">&quot;   🔍 GET data.attributes&quot;</span><span class="p">,</span> <span class="n">current</span><span class="p">[</span><span class="s2">&quot;data&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">))</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">&quot;attributes&quot;</span> <span class="ow">in</span> <span class="n">current</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_debug_keys</span><span class="p">(</span><span class="s2">&quot;   🔍 GET attributes&quot;</span><span class="p">,</span> <span class="n">current</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">))</span>
+
+            <span class="c1"># --- Extrai body flat e injeta alterações (partial_updates)</span>
+            <span class="n">body</span><span class="p">,</span> <span class="n">origin</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_extract_body_flat</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   🔧 Forma detectada: </span><span class="si">{</span><span class="n">origin</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">partial_updates</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">body</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+
+            <span class="c1"># --- Garante obrigatórios e tenta inferir faltantes</span>
+            <span class="n">ok</span><span class="p">,</span> <span class="n">missing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_required</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">current</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   ✅ Campos críticos no PATCH:&quot;</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      _type: </span><span class="si">{</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;_type&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      type : </span><span class="si">{</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">ok</span><span class="p">:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Campos obrigatórios ausentes/ inválidos: </span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   ⛔ </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="n">msg</span>
+
+            <span class="c1"># Log sucinto com apenas os campos alterados</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   📤 Enviando PATCH (resumo dos campos alterados):&quot;</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">body</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">partial_updates</span><span class="o">.</span><span class="n">keys</span><span class="p">()},</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+
+            <span class="n">p</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">patch</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">body</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   📥 Status da resposta: </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">resp_json</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   📥 Resposta da API:&quot;</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">resp_json</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   📥 Resposta (texto): </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">status_code</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="mi">201</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">text</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">&quot;HTTP </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">&quot;</span>
+
+            <span class="c1"># --- Verificação pós-PATCH (best effort)</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.8</span><span class="p">)</span>
+            <span class="n">vg</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">vg</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span><span class="p">:</span>
+                <span class="n">updated</span> <span class="o">=</span> <span class="n">vg</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+                <span class="n">check_skills</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">updated</span><span class="p">,</span> <span class="s2">&quot;technical_skill_id&quot;</span><span class="p">)</span>
+                <span class="n">check_auto</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">updated</span><span class="p">,</span> <span class="s2">&quot;auto_close&quot;</span><span class="p">)</span>
+                <span class="n">check_cc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">updated</span><span class="p">,</span> <span class="s2">&quot;cost_center_id&quot;</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   🔎 Pós-atualização:&quot;</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      technical_skill_id: </span><span class="si">{</span><span class="n">check_skills</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      auto_close        : </span><span class="si">{</span><span class="n">check_auto</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;      cost_center_id    : </span><span class="si">{</span><span class="n">check_cc</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;&quot;</span>
+
+        <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">RequestException</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="c1"># Extrai corpo de erro, se disponível</span>
+            <span class="n">err</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+            <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="s2">&quot;response&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">err</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">text</span>
+                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                    <span class="n">err</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">err</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="n">err</span></div>
+
+
+<div class="viewcode-block" id="InfraspeakAPI.filter_test_works">
+<a class="viewcode-back" href="../index.html#main.InfraspeakAPI.filter_test_works">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">filter_test_works</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">works</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        FILTRO ATUAL (como está no seu código):</span>
+<span class="sd">        - Percorre a lista de works, tenta obter o &#39;name&#39; (lidando com diferentes formatos)</span>
+<span class="sd">        - Mantém apenas aqueles cujo nome contém &quot;A CADA 1H&quot; (case-insensitive)</span>
+
+<span class="sd">        &gt;&gt;&gt; Como alterar o CAMPO buscado (ex.: para &quot;funcionária&quot;):</span>
+<span class="sd">            1) Descubra QUAL é o nome do campo que chega no payload para &quot;funcionária&quot;.</span>
+<span class="sd">               Exemplos comuns (depende do endpoint):</span>
+<span class="sd">                   - &quot;employee_name&quot;</span>
+<span class="sd">                   - &quot;assignee_name&quot;</span>
+<span class="sd">                   - &quot;responsible&quot; / &quot;responsible_name&quot;</span>
+<span class="sd">                   - &quot;technician_name&quot;</span>
+<span class="sd">            2) Substitua a lógica que hoje obtém &#39;name&#39; por uma que obtenha esse campo.</span>
+<span class="sd">               Você pode usar self._get_field_anyshape(work, &quot;NOME_DO_CAMPO&quot;).</span>
+<span class="sd">            3) Troque a substring &quot;A CADA 1H&quot; pelo termo desejado (ex.: &quot;FUNCIONÁRIA&quot;).</span>
+
+<span class="sd">        Exemplo rápido A (trocar por &#39;employee_name&#39;):</span>
+<span class="sd">            employee = self._get_field_anyshape(work, &quot;employee_name&quot;)</span>
+<span class="sd">            if employee and &quot;FUNCIONÁRIA&quot; in employee.upper():</span>
+<span class="sd">                test_works.append(work)</span>
+
+<span class="sd">        Exemplo rápido B (vários candidatos de campo):</span>
+<span class="sd">            for field in [&quot;employee_name&quot;,&quot;assignee_name&quot;,&quot;responsible_name&quot;]:</span>
+<span class="sd">                txt = self._get_field_anyshape(work, field)</span>
+<span class="sd">                if txt and &quot;FUNCIONÁRIA&quot; in txt.upper():</span>
+<span class="sd">                    test_works.append(work); break</span>
+
+<span class="sd">        Abaixo, deixei o filtro original inalterado e 100% comentado.</span>
+<span class="sd">        Mais abaixo no arquivo há uma função opcional e genérica:</span>
+<span class="sd">        `filter_works_by_field_contains()` — que recebe a lista de campos</span>
+<span class="sd">        candidatos e o termo, e você pode chamá-la no lugar desta.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">test_works</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">work</span> <span class="ow">in</span> <span class="n">works</span><span class="p">:</span>
+            <span class="c1"># Tenta obter &quot;name&quot; em múltiplos formatos:</span>
+            <span class="c1"># - work[&quot;attributes&quot;][&quot;name&quot;]</span>
+            <span class="c1"># - work[&quot;data&quot;][&quot;attributes&quot;][&quot;name&quot;]</span>
+            <span class="c1"># - work[&quot;name&quot;]</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="p">(</span><span class="n">work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">)</span>
+                <span class="ow">or</span> <span class="p">(</span><span class="n">work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">,</span> <span class="p">{})</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">)</span>
+                <span class="ow">or</span> <span class="n">work</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="c1"># Se encontrou nome, testa substring &quot;A CADA 1H&quot; (case-insensitive)</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">and</span> <span class="s2">&quot;A CADA 1H&quot;</span> <span class="ow">in</span> <span class="n">name</span><span class="o">.</span><span class="n">upper</span><span class="p">():</span>
+                <span class="n">test_works</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">work</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;📋 Encontrado: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;🔍 Encontrados </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">test_works</span><span class="p">)</span><span class="si">}</span><span class="s2"> trabalhos com &#39;A CADA 1H&#39; no nome&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">test_works</span></div>
+
+
+    <span class="c1"># ===== OPCIONAL: filtro genérico e configurável por campo =====</span>
+<div class="viewcode-block" id="InfraspeakAPI.filter_works_by_field_contains">
+<a class="viewcode-back" href="../index.html#main.InfraspeakAPI.filter_works_by_field_contains">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">filter_works_by_field_contains</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">works</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+        <span class="n">field_candidates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+        <span class="n">term</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">min_one</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Filtro genérico: mantém o work se QUALQUER dos campos em &#39;field_candidates&#39;</span>
+<span class="sd">        contiver a substring &#39;term&#39; (case-insensitive).</span>
+
+<span class="sd">        Parâmetros:</span>
+<span class="sd">        - works: lista de trabalhos retornados pela API</span>
+<span class="sd">        - field_candidates: lista de nomes de campo que você quer testar, ex.:</span>
+<span class="sd">              [&quot;employee_name&quot;, &quot;assignee_name&quot;, &quot;responsible_name&quot;, &quot;name&quot;]</span>
+<span class="sd">        - term: termo a procurar (ex.: &quot;FUNCIONÁRIA&quot; ou &quot;A CADA 1H&quot;)</span>
+<span class="sd">        - min_one: se True, basta UM campo conter o termo; se False, exigiria todos (Geralmente True)</span>
+
+<span class="sd">        Retorna:</span>
+<span class="sd">        - Lista de works filtrados</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">term_up</span> <span class="o">=</span> <span class="p">(</span><span class="n">term</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">works</span><span class="p">:</span>
+            <span class="n">found</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">field_candidates</span><span class="p">:</span>
+                <span class="n">txt</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">field</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">txt</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">term_up</span> <span class="ow">in</span> <span class="n">txt</span><span class="o">.</span><span class="n">upper</span><span class="p">():</span>
+                    <span class="n">found</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">break</span>
+            <span class="k">if</span> <span class="n">found</span><span class="p">:</span>
+                <span class="c1"># Log opcional: tenta exibir um rótulo amigável</span>
+                <span class="n">label</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">)</span>
+                    <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="s2">&quot;id&quot;</span><span class="p">)</span>
+                    <span class="ow">or</span> <span class="s2">&quot;N/A&quot;</span>
+                <span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;📋 Match (</span><span class="si">{</span><span class="n">term</span><span class="si">}</span><span class="s2">): </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;🔍 Encontrados </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="p">)</span><span class="si">}</span><span class="s2"> trabalhos com &#39;</span><span class="si">{</span><span class="n">term</span><span class="si">}</span><span class="s2">&#39; em </span><span class="si">{</span><span class="n">field_candidates</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">result</span></div>
+
+
+<div class="viewcode-block" id="InfraspeakAPI.save_failed_work">
+<a class="viewcode-back" href="../index.html#main.InfraspeakAPI.save_failed_work">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_failed_work</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">work_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">error_message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">attempt_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Persiste em &#39;trabalhos_falharam.json&#39; um registro de tentativa que falhou,</span>
+<span class="sd">        incluindo:</span>
+<span class="sd">            - timestamp</span>
+<span class="sd">            - id e nome do trabalho (quando possível)</span>
+<span class="sd">            - status sugerido</span>
+<span class="sd">            - mensagem de erro</span>
+<span class="sd">            - dados que tentamos aplicar no PATCH</span>
+<span class="sd">            - alguns valores atuais do recurso para ajudar na análise</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">failed_work</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+            <span class="s2">&quot;work_id&quot;</span><span class="p">:</span> <span class="n">work_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;id&quot;</span><span class="p">),</span>
+            <span class="s2">&quot;work_name&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">work_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">,</span> <span class="n">work_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">,</span> <span class="s2">&quot;N/A&quot;</span><span class="p">)),</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;[REVISAR]&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;error_message&quot;</span><span class="p">:</span> <span class="n">error_message</span><span class="p">,</span>
+            <span class="s2">&quot;attempt_data&quot;</span><span class="p">:</span> <span class="n">attempt_data</span><span class="p">,</span>
+            <span class="s2">&quot;current_values&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;technical_skill_id&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">work_data</span><span class="p">,</span> <span class="s2">&quot;technical_skill_id&quot;</span><span class="p">),</span>
+                <span class="s2">&quot;auto_close&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">work_data</span><span class="p">,</span> <span class="s2">&quot;auto_close&quot;</span><span class="p">),</span>
+                <span class="s2">&quot;cost_center_id&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_field_anyshape</span><span class="p">(</span><span class="n">work_data</span><span class="p">,</span> <span class="s2">&quot;cost_center_id&quot;</span><span class="p">),</span>
+            <span class="p">},</span>
+        <span class="p">}</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">&quot;trabalhos_falharam.json&quot;</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">failed_works</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+            <span class="n">failed_works</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">failed_works</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">failed_work</span><span class="p">)</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">&quot;trabalhos_falharam.json&quot;</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">failed_works</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;📝 Trabalho falhado salvo em &#39;trabalhos_falharam.json&#39;&quot;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="InfraspeakAPI.process_test_works">
+<a class="viewcode-back" href="../index.html#main.InfraspeakAPI.process_test_works">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_test_works</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">works</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Aplica um pacote fixo de alterações (partial_updates) em cada work da lista:</span>
+<span class="sd">            - technical_skill_id (lista de IDs)</span>
+<span class="sd">            - auto_close = True</span>
+<span class="sd">            - cost_center_id = &quot;44510&quot;</span>
+
+<span class="sd">        Fluxo:</span>
+<span class="sd">            - Para cada work com ID válido, chama update_work()</span>
+<span class="sd">            - Salva falhas e pula quando faltarem campos obrigatórios</span>
+<span class="sd">            - Aguarda 0,8s entre operações (throttle)</span>
+<span class="sd">            - Ao final, imprime um resumo</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">partial_updates</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;technical_skill_id&quot;</span><span class="p">:</span> <span class="p">[</span>
+                <span class="s2">&quot;1570&quot;</span><span class="p">,</span> <span class="s2">&quot;1571&quot;</span><span class="p">,</span> <span class="s2">&quot;938&quot;</span><span class="p">,</span> <span class="s2">&quot;935&quot;</span><span class="p">,</span> <span class="s2">&quot;936&quot;</span><span class="p">,</span> <span class="s2">&quot;937&quot;</span><span class="p">,</span> <span class="s2">&quot;939&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;1087&quot;</span><span class="p">,</span> <span class="s2">&quot;1088&quot;</span><span class="p">,</span> <span class="s2">&quot;1089&quot;</span><span class="p">,</span> <span class="s2">&quot;1093&quot;</span><span class="p">,</span> <span class="s2">&quot;3917&quot;</span><span class="p">,</span> <span class="s2">&quot;10857&quot;</span><span class="p">,</span> <span class="s2">&quot;1096&quot;</span><span class="p">,</span> <span class="s2">&quot;1152&quot;</span>
+            <span class="p">],</span>
+            <span class="s2">&quot;auto_close&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">&quot;cost_center_id&quot;</span><span class="p">:</span> <span class="s2">&quot;44510&quot;</span><span class="p">,</span>
+        <span class="p">}</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;📝 Iniciando atualização de </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">works</span><span class="p">)</span><span class="si">}</span><span class="s2"> trabalhos...&quot;</span><span class="p">)</span>
+        <span class="n">ok_count</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">skipped_count</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">works</span><span class="p">:</span>
+            <span class="c1"># Obtém ID e um label amigável (nome)</span>
+            <span class="n">work_id</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;id&quot;</span><span class="p">)</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">)</span>
+                <span class="ow">or</span> <span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;attributes&quot;</span><span class="p">,</span> <span class="p">{})</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">),</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">)</span>
+                <span class="ow">or</span> <span class="n">w</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">)</span>
+                <span class="ow">or</span> <span class="s2">&quot;N/A&quot;</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">work_id</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;⚠️ Trabalho sem ID válido: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">skipped_count</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">continue</span>
+
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;🔄 Atualizando: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> (ID: </span><span class="si">{</span><span class="n">work_id</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+            <span class="n">ok</span><span class="p">,</span> <span class="n">err</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">update_work</span><span class="p">(</span><span class="n">work_id</span><span class="p">,</span> <span class="n">partial_updates</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✅ Sucesso em </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">ok_count</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">if</span> <span class="s2">&quot;Campos obrigatórios ausentes&quot;</span> <span class="ow">in</span> <span class="n">err</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;⏭️  Pulado </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">err</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">save_failed_work</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">err</span><span class="p">,</span> <span class="n">partial_updates</span><span class="p">)</span>
+                    <span class="n">skipped_count</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;❌ Falha em </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">err</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">save_failed_work</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">err</span><span class="p">,</span> <span class="n">partial_updates</span><span class="p">)</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.8</span><span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">🎯 Resumo da operação:&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Total: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">works</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Sucesso: </span><span class="si">{</span><span class="n">ok_count</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Pulados (faltando campos obrigatórios): </span><span class="si">{</span><span class="n">skipped_count</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   Falhas: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">works</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ok_count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">skipped_count</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="main">
+<a class="viewcode-back" href="../index.html#main.main">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Ponto de entrada do script.</span>
+
+<span class="sd">    Passos:</span>
+<span class="sd">    1) Instancia a API com BASE_URL e BEARER_TOKEN</span>
+<span class="sd">    2) Busca works ativos</span>
+<span class="sd">    3) Indexa calendars por entity_id/client_id (para inferir em PATCH)</span>
+<span class="sd">    4) Filtra a lista (por nome, como está)</span>
+<span class="sd">    5) Aplica atualizações nos trabalhos filtrados</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">BASE_URL</span> <span class="o">=</span> <span class="s2">&quot;https://api.infraspeak.com/v3&quot;</span>
+
+    <span class="n">load_dotenv</span><span class="p">()</span>
+    <span class="n">BEARER_TOKEN</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;INFRASPEAK_TOKEN&quot;</span><span class="p">)</span>
+
+    <span class="n">api</span> <span class="o">=</span> <span class="n">InfraspeakAPI</span><span class="p">(</span>
+        <span class="n">BASE_URL</span><span class="p">,</span>
+        <span class="n">BEARER_TOKEN</span><span class="p">,</span>
+        <span class="n">default_local_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>        <span class="c1"># ex.: &quot;321169&quot; (fallback para local_id quando faltar)</span>
+        <span class="n">default_calendar_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>     <span class="c1"># ex.: &quot;12345&quot;  (fallback para calendar_id em PLAN/CYCLIC)</span>
+    <span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;📡 Buscando trabalhos ativos...&quot;</span><span class="p">)</span>
+    <span class="n">works</span> <span class="o">=</span> <span class="n">api</span><span class="o">.</span><span class="n">get_active_works</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">works</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;❌ Nenhum trabalho encontrado.&quot;</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="c1"># **NOVIDADE**: monta índices de calendar_id por entity_id/client_id para inferir no PATCH</span>
+    <span class="n">api</span><span class="o">.</span><span class="n">index_calendars_from_works</span><span class="p">(</span><span class="n">works</span><span class="p">)</span>
+
+    <span class="c1"># ------------------------------------------------------------</span>
+    <span class="c1"># AQUI É O PONTO DE TROCA DO FILTRO</span>
+    <span class="c1"># ------------------------------------------------------------</span>
+    <span class="c1"># (A) Como está hoje: filtra por nome contendo &quot;A CADA 1H&quot;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">🔍 Filtrando trabalhos com &#39;TESTE&#39;...&quot;</span><span class="p">)</span>
+    <span class="n">test_works</span> <span class="o">=</span> <span class="n">api</span><span class="o">.</span><span class="n">filter_test_works</span><span class="p">(</span><span class="n">works</span><span class="p">)</span>
+
+    <span class="c1"># (B) Alternativa configurável (EXEMPLO):</span>
+    <span class="c1">#     Suponha que você queira buscar por &quot;FUNCIONÁRIA&quot; em campos relacionados</span>
+    <span class="c1">#     à pessoa responsável. Troque a chamada acima por esta:</span>
+    <span class="c1">#</span>
+    <span class="c1"># test_works = api.filter_works_by_field_contains(</span>
+    <span class="c1">#     works,</span>
+    <span class="c1">#     field_candidates=[&quot;employee_name&quot;, &quot;assignee_name&quot;, &quot;responsible_name&quot;, &quot;name&quot;],  # ajuste os nomes de campo reais</span>
+    <span class="c1">#     term=&quot;FUNCIONÁRIA&quot;</span>
+    <span class="c1"># )</span>
+    <span class="c1">#</span>
+    <span class="c1"># Observação: os nomes de campo (employee_name, assignee_name etc.) dependem do payload</span>
+    <span class="c1"># real da API. Para descobrir, imprima alguns works e veja quais chaves existem.</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">test_works</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;ℹ️ Nenhum trabalho com &#39;TESTE&#39; encontrado.&quot;</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">🛠 Aplicando atualizações...&quot;</span><span class="p">)</span>
+    <span class="n">api</span><span class="o">.</span><span class="n">process_test_works</span><span class="p">(</span><span class="n">test_works</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">✅ Concluído.&quot;</span><span class="p">)</span></div>
+
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Antônio Carlos B. Cavalcante Junior.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

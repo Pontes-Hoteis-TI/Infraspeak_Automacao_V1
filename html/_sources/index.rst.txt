@@ -1,0 +1,25 @@
+Bem-vindo à documentação do infraspeakV1!
+=========================================
+
+Este site documenta a API e a lógica do projeto **infraspeakV1**.
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Conteúdo
+
+Módulo principal
+----------------
+
+.. automodule:: main
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Pacote infraspeakV1
+-------------------
+
+.. automodule:: infraspeakV1
+   :members:
+   :undoc-members:
+   :show-inheritance:
+   :special-members: __init__

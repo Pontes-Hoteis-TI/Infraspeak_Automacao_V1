@@ -1,0 +1,311 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt-br" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bem-vindo à documentação do infraspeakV1! &mdash; infraspeakV1  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=5ffef437"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="#" class="icon icon-home">
+            infraspeakV1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"><ul>
+<li><a class="reference internal" href="#">Bem-vindo à documentação do infraspeakV1!</a><ul>
+<li><a class="reference internal" href="#module-main">Módulo principal</a><ul>
+<li><a class="reference internal" href="#main.InfraspeakAPI"><code class="docutils literal notranslate"><span class="pre">InfraspeakAPI</span></code></a><ul>
+<li><a class="reference internal" href="#main.InfraspeakAPI.filter_test_works"><code class="docutils literal notranslate"><span class="pre">InfraspeakAPI.filter_test_works()</span></code></a></li>
+<li><a class="reference internal" href="#main.InfraspeakAPI.filter_works_by_field_contains"><code class="docutils literal notranslate"><span class="pre">InfraspeakAPI.filter_works_by_field_contains()</span></code></a></li>
+<li><a class="reference internal" href="#main.InfraspeakAPI.get_active_works"><code class="docutils literal notranslate"><span class="pre">InfraspeakAPI.get_active_works()</span></code></a></li>
+<li><a class="reference internal" href="#main.InfraspeakAPI.index_calendars_from_works"><code class="docutils literal notranslate"><span class="pre">InfraspeakAPI.index_calendars_from_works()</span></code></a></li>
+<li><a class="reference internal" href="#main.InfraspeakAPI.process_test_works"><code class="docutils literal notranslate"><span class="pre">InfraspeakAPI.process_test_works()</span></code></a></li>
+<li><a class="reference internal" href="#main.InfraspeakAPI.save_failed_work"><code class="docutils literal notranslate"><span class="pre">InfraspeakAPI.save_failed_work()</span></code></a></li>
+<li><a class="reference internal" href="#main.InfraspeakAPI.update_work"><code class="docutils literal notranslate"><span class="pre">InfraspeakAPI.update_work()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#main.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pacote-infraspeakv1">Pacote infraspeakV1</a></li>
+</ul>
+</li>
+</ul>
+</div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">infraspeakV1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Bem-vindo à documentação do infraspeakV1!</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/index.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="bem-vindo-a-documentacao-do-infraspeakv1">
+<h1>Bem-vindo à documentação do infraspeakV1!<a class="headerlink" href="#bem-vindo-a-documentacao-do-infraspeakv1" title="Link to this heading"></a></h1>
+<p>Este site documenta a API e a lógica do projeto <strong>infraspeakV1</strong>.</p>
+<div class="toctree-wrapper compound">
+</div>
+<section id="module-main">
+<span id="modulo-principal"></span><h2>Módulo principal<a class="headerlink" href="#module-main" title="Link to this heading"></a></h2>
+<p>Este módulo contém uma classe InfraspeakAPI para:
+- Buscar “trabalhos” (works) ativos
+- Atualizar um trabalho específico via PATCH
+- Filtrar trabalhos por critério (ex.: por nome conter “A CADA 1H”)
+- Persistir logs de falhas</p>
+<p>TODAS as funções estão comentadas em português para facilitar manutenção
+e customização (incluindo como trocar o campo de filtro, por exemplo,
+para “funcionária”).</p>
+<dl class="simple">
+<dt>Dependências:</dt><dd><ul class="simple">
+<li><p>requests</p></li>
+<li><p>json</p></li>
+<li><p>time</p></li>
+<li><p>typing (List, Dict, Any, Tuple, Optional)</p></li>
+<li><p>datetime (datetime)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="main.InfraspeakAPI">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">main.</span></span><span class="sig-name descname"><span class="pre">InfraspeakAPI</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base_url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bearer_token</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">default_local_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">default_calendar_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/main.html#InfraspeakAPI"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.InfraspeakAPI" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="main.InfraspeakAPI.filter_test_works">
+<span class="sig-name descname"><span class="pre">filter_test_works</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">works</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/main.html#InfraspeakAPI.filter_test_works"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.InfraspeakAPI.filter_test_works" title="Link to this definition"></a></dt>
+<dd><p>FILTRO ATUAL (como está no seu código):
+- Percorre a lista de works, tenta obter o ‘name’ (lidando com diferentes formatos)
+- Mantém apenas aqueles cujo nome contém “A CADA 1H” (case-insensitive)</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Como</span> <span class="n">alterar</span> <span class="n">o</span> <span class="n">CAMPO</span> <span class="n">buscado</span> <span class="p">(</span><span class="n">ex</span><span class="o">.</span><span class="p">:</span> <span class="n">para</span> <span class="s2">&quot;funcionária&quot;</span><span class="p">):</span>
+<span class="go">    1) Descubra QUAL é o nome do campo que chega no payload para &quot;funcionária&quot;.</span>
+<span class="go">       Exemplos comuns (depende do endpoint):</span>
+<span class="go">           - &quot;employee_name&quot;</span>
+<span class="go">           - &quot;assignee_name&quot;</span>
+<span class="go">           - &quot;responsible&quot; / &quot;responsible_name&quot;</span>
+<span class="go">           - &quot;technician_name&quot;</span>
+<span class="go">    2) Substitua a lógica que hoje obtém &#39;name&#39; por uma que obtenha esse campo.</span>
+<span class="go">       Você pode usar self._get_field_anyshape(work, &quot;NOME_DO_CAMPO&quot;).</span>
+<span class="go">    3) Troque a substring &quot;A CADA 1H&quot; pelo termo desejado (ex.: &quot;FUNCIONÁRIA&quot;).</span>
+</pre></div>
+</div>
+<dl>
+<dt>Exemplo rápido A (trocar por ‘employee_name’):</dt><dd><p>employee = self._get_field_anyshape(work, “employee_name”)
+if employee and “FUNCIONÁRIA” in employee.upper():</p>
+<blockquote>
+<div><p>test_works.append(work)</p>
+</div></blockquote>
+</dd>
+<dt>Exemplo rápido B (vários candidatos de campo):</dt><dd><dl>
+<dt>for field in [“employee_name”,”assignee_name”,”responsible_name”]:</dt><dd><p>txt = self._get_field_anyshape(work, field)
+if txt and “FUNCIONÁRIA” in txt.upper():</p>
+<blockquote>
+<div><p>test_works.append(work); break</p>
+</div></blockquote>
+</dd>
+</dl>
+</dd>
+</dl>
+<p>Abaixo, deixei o filtro original inalterado e 100% comentado.
+Mais abaixo no arquivo há uma função opcional e genérica:
+<cite>filter_works_by_field_contains()</cite> — que recebe a lista de campos
+candidatos e o termo, e você pode chamá-la no lugar desta.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="main.InfraspeakAPI.filter_works_by_field_contains">
+<span class="sig-name descname"><span class="pre">filter_works_by_field_contains</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">works</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_candidates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">term</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_one</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/main.html#InfraspeakAPI.filter_works_by_field_contains"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.InfraspeakAPI.filter_works_by_field_contains" title="Link to this definition"></a></dt>
+<dd><p>Filtro genérico: mantém o work se QUALQUER dos campos em ‘field_candidates’
+contiver a substring ‘term’ (case-insensitive).</p>
+<p>Parâmetros:
+- works: lista de trabalhos retornados pela API
+- field_candidates: lista de nomes de campo que você quer testar, ex.:</p>
+<blockquote>
+<div><p>[“employee_name”, “assignee_name”, “responsible_name”, “name”]</p>
+</div></blockquote>
+<ul class="simple">
+<li><p>term: termo a procurar (ex.: “FUNCIONÁRIA” ou “A CADA 1H”)</p></li>
+<li><p>min_one: se True, basta UM campo conter o termo; se False, exigiria todos (Geralmente True)</p></li>
+</ul>
+<p>Retorna:
+- Lista de works filtrados</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="main.InfraspeakAPI.get_active_works">
+<span class="sig-name descname"><span class="pre">get_active_works</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">100000</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/main.html#InfraspeakAPI.get_active_works"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.InfraspeakAPI.get_active_works" title="Link to this definition"></a></dt>
+<dd><p>Busca trabalhos “ativos” na API.</p>
+<ul class="simple">
+<li><dl class="simple">
+<dt>Tenta ser resiliente a diferentes formatos de resposta:</dt><dd><ul>
+<li><p>dict com chave “data”, “works” ou “items”</p></li>
+<li><p>lista simples</p></li>
+<li><p>fallback para dict simples</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+</ul>
+<dl class="simple">
+<dt>Retorna:</dt><dd><p>lista de works (cada work pode estar em diferentes “shapes”)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="main.InfraspeakAPI.index_calendars_from_works">
+<span class="sig-name descname"><span class="pre">index_calendars_from_works</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">works</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="_modules/main.html#InfraspeakAPI.index_calendars_from_works"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.InfraspeakAPI.index_calendars_from_works" title="Link to this definition"></a></dt>
+<dd><dl class="simple">
+<dt>Constrói índices auxiliares (em memória) para calendar_id:</dt><dd><ul class="simple">
+<li><p>calendar_by_entity[entity_id] = calendar_id</p></li>
+<li><p>calendar_by_client[client_id] = calendar_id</p></li>
+</ul>
+</dd>
+</dl>
+<p>A ideia é usar esses índices ao montar o PATCH caso calendar_id
+seja obrigatório e não venha no payload do GET.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="main.InfraspeakAPI.process_test_works">
+<span class="sig-name descname"><span class="pre">process_test_works</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">works</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="_modules/main.html#InfraspeakAPI.process_test_works"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.InfraspeakAPI.process_test_works" title="Link to this definition"></a></dt>
+<dd><dl class="simple">
+<dt>Aplica um pacote fixo de alterações (partial_updates) em cada work da lista:</dt><dd><ul class="simple">
+<li><p>technical_skill_id (lista de IDs)</p></li>
+<li><p>auto_close = True</p></li>
+<li><p>cost_center_id = “44510”</p></li>
+</ul>
+</dd>
+<dt>Fluxo:</dt><dd><ul class="simple">
+<li><p>Para cada work com ID válido, chama update_work()</p></li>
+<li><p>Salva falhas e pula quando faltarem campos obrigatórios</p></li>
+<li><p>Aguarda 0,8s entre operações (throttle)</p></li>
+<li><p>Ao final, imprime um resumo</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="main.InfraspeakAPI.save_failed_work">
+<span class="sig-name descname"><span class="pre">save_failed_work</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">work_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error_message</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attempt_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="_modules/main.html#InfraspeakAPI.save_failed_work"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.InfraspeakAPI.save_failed_work" title="Link to this definition"></a></dt>
+<dd><p>Persiste em ‘trabalhos_falharam.json’ um registro de tentativa que falhou,
+incluindo:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>timestamp</p></li>
+<li><p>id e nome do trabalho (quando possível)</p></li>
+<li><p>status sugerido</p></li>
+<li><p>mensagem de erro</p></li>
+<li><p>dados que tentamos aplicar no PATCH</p></li>
+<li><p>alguns valores atuais do recurso para ajudar na análise</p></li>
+</ul>
+</div></blockquote>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="main.InfraspeakAPI.update_work">
+<span class="sig-name descname"><span class="pre">update_work</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">work_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">partial_updates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/main.html#InfraspeakAPI.update_work"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.InfraspeakAPI.update_work" title="Link to this definition"></a></dt>
+<dd><p>Aplica PATCH em um work específico.</p>
+<p>Fluxo:
+1) GET do work atual para entender o formato (JSON:API, root+attributes, etc.)
+2) Constrói ‘body flat’ com _extract_body_flat()
+3) Injeta alterações desejadas (partial_updates)
+4) Garante campos obrigatórios com _ensure_required()
+5) PATCH
+6) (Opcional) GET novamente para verificar campos críticos</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="main.main">
+<span class="sig-prename descclassname"><span class="pre">main.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/main.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#main.main" title="Link to this definition"></a></dt>
+<dd><p>Ponto de entrada do script.</p>
+<p>Passos:
+1) Instancia a API com BASE_URL e BEARER_TOKEN
+2) Busca works ativos
+3) Indexa calendars por entity_id/client_id (para inferir em PATCH)
+4) Filtra a lista (por nome, como está)
+5) Aplica atualizações nos trabalhos filtrados</p>
+</dd></dl>
+
+</section>
+<section id="pacote-infraspeakv1">
+<h2>Pacote infraspeakV1<a class="headerlink" href="#pacote-infraspeakv1" title="Link to this heading"></a></h2>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Antônio Carlos B. Cavalcante Junior.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
